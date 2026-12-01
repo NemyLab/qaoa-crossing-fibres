@@ -9,11 +9,11 @@ authors:
   - family-names: Ferreira
     given-names: Daniel
     affiliation: "Karolinska Institutet; Universidad Fernando Pessoa Canarias"
-doi: 10.5281/zenodo.24536852
+doi: 10.5281/zenodo.24731764
 identifiers:
   - type: doi
-    value: 10.5281/zenodo.24536852
-    description: "Zenodo archive of release v1.0.0"
+    value: 10.5281/zenodo.24731764
+    description: "Zenodo archive of release v1.1.0"
 license: MIT
 repository-code: "https://github.com/NemyLab/qaoa-crossing-fibres"
 keywords:
@@ -23,5 +23,5 @@ keywords:
   - crossing fibres
   - Ising model
   - IBM Quantum
-version: 1.0.0
-date-released: 2026-11-25
+version: 1.1.0
+date-released: 2026-12-01
