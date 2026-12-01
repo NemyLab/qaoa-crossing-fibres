@@ -9,7 +9,7 @@ titles, and the Okabe-Ito colour palette. Outputs are vector PDF and SVG
 Inputs (repository-relative):
   data/phantom/phantom_study_level_results.csv   -> Figure 2
   data/hcp/hcp_subject_level_results.csv         -> Figure 4
-  analysis/hcp_baselines/hcp_nonspatial_baselines_summary.csv  -> Figure 4 (random reference)
+  analysis/hcp_random_baseline/hcp_best_of_random.csv           -> Figure 4 (best-of-10,000 random references)
   data/classical/figure5_source_data.csv         -> Figure 5
 
 Usage:
@@ -211,8 +211,9 @@ def figure2(out: Path):
 # ---------------------------------------------------------------- Figure 4
 def figure4(out: Path):
     d = pd.read_csv(ROOT / "data/hcp/hcp_subject_level_results.csv")
-    base = pd.read_csv(ROOT / "analysis/hcp_baselines/hcp_nonspatial_baselines_summary.csv").set_index("method")
-    rand = float(base.loc["random_feasible_expected", "mean"]) * 100
+    rb = pd.read_csv(ROOT / "analysis/hcp_random_baseline/hcp_best_of_random.csv")
+    rand_u = float(rb["uniform_best_of_10k_mean"].mean()) * 100
+    rand_f = float(rb["feasible_best_of_10k_mean"].mean()) * 100
     cols = [("best_agreement_with_exact_up_to_sign", "Agreement with\nexact MILP", HERON),
             ("best_tom_agreement_confident_voxels", "Agreement with\nTOM (confident)", "#009E73"),
             ("best_conflict_satisfaction_fraction", "Within-voxel\nconflicts satisfied", GREY)]
@@ -233,10 +234,14 @@ def figure4(out: Path):
         ax.text(x + 0.44, m, f"{m:.1f}%", va="center", ha="left", fontsize=5.5)
     full = int((d[cols[2][0]] >= 1 - 1e-9).sum())
     ax.text(2, 93.5, f"{full}/{len(d)} at 100%", ha="center", va="top", fontsize=5.5, color=GREY)
-    ax.plot([-0.4, 1.4], [rand, rand], color=INK, lw=0.6, ls=(0, (3, 2)))
-    ax.text(1.42, rand, f"Random feasible\n({rand:.0f}%)", va="center", ha="left", fontsize=5.5, color=GREY)
+    # Reference lines for the MILP-agreement column: lowest-energy sample of 10,000 random assignments,
+    # drawn uniformly (same space as QAOA) or uniformly over within-voxel-feasible assignments.
+    for val, lab, ls in ((rand_u, "Best of 10,000\nuniform", (0, (3, 2))),
+                         (rand_f, "Best of 10,000\nfeasible", (0, (1, 1.2)))):
+        ax.plot([-0.4, 0.28], [val, val], color=INK, lw=0.6, ls=ls, zorder=2.5)
+        ax.text(-0.42, val, f"{lab}\n({val:.1f}%)", va="center", ha="right", fontsize=5, color=GREY)
     ax.set_xticks(xs, [c[1] for c in cols])
-    ax.set_xlim(-0.5, 2.85)
+    ax.set_xlim(-1.25, 2.85)
     ax.set_ylim(40, 102)
     ax.set_yticks(range(40, 101, 10))
     ax.set_ylabel("Best measured QPU assignment (%)")
