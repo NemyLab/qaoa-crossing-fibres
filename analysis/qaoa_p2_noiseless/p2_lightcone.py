@@ -38,7 +38,11 @@ D={}
 for g,s in design:
     gr,_=st.build_graph(g,s); _,E,_=st.exact_milp(gr); D[(g,s)]=(E,prep(gr,1),prep(gr,2))
 k0=design[0]; print('p1 check',normalized_gap(energy(D[k0][1],[G0],[B0]),D[k0][0]),'(expect 0.2523)',flush=True)
-train=[k for k in design if k[1] in (2001,2002,2003)]
+# p = 2 angles are tuned only on the seed-2000 training graphs of the two geometries (the same seed that
+# was reserved for p = 1 calibration); all evaluation seeds 2001-2015 are held out.
+train=[(g,2000) for g in ('c90_k50','c60_k60')]
+for k in train:
+    gr,_=st.build_graph(*k); _,E,_=st.exact_milp(gr); D[k]=(E,prep(gr,1),prep(gr,2))
 obj=lambda x: np.mean([normalized_gap(energy(D[k][2],x[:2],x[2:]),D[k][0]) for k in train])
 best=None
 for x0 in ([0.6*G0,1.1*G0,1.1*B0,0.6*B0],[0.5*G0,G0,B0,0.5*B0],[0.8*G0,0.8*G0,B0,0.8*B0],[G0,G0,B0,B0]):
@@ -46,8 +50,7 @@ for x0 in ([0.6*G0,1.1*G0,1.1*B0,0.6*B0],[0.5*G0,G0,B0,0.5*B0],[0.8*G0,0.8*G0,B0
     print('start',np.round(x0,3),'->',np.round(r.x,4),round(r.fun,4),flush=True)
     if best is None or r.fun<best.fun: best=r
 x=best.x; json.dump({'gammas':x[:2].tolist(),'betas':x[2:].tolist()},open(sys.argv[1]+'/p2_angles.json','w'))
-rows=[dict(geometry=k[0],seed=k[1],train=k in train,gap_p1=normalized_gap(energy(D[k][1],[G0],[B0]),D[k][0]),
+rows=[dict(geometry=k[0],seed=k[1],gap_p1=normalized_gap(energy(D[k][1],[G0],[B0]),D[k][0]),
            gap_p2=normalized_gap(energy(D[k][2],x[:2],x[2:]),D[k][0])) for k in design]
 d=pd.DataFrame(rows); d.to_csv(sys.argv[1]+'/p2_seed_level.csv',index=False)
 print(d.groupby('geometry')[['gap_p1','gap_p2']].mean().round(4).to_string())
-print(d[~d.train].groupby('geometry')[['gap_p1','gap_p2']].mean().round(4).to_string())
